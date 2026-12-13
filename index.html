@@ -1,0 +1,1847 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title data-i18n="meta.title">PhantomTraces HK · 維港微光 · 幻影步道</title>
+<meta name="description" data-i18n-attr="content" data-i18n="meta.desc" content="PhantomTraces HK 維港微光——一個把本地居民的微光留在街角的 AR 實景留言 App。外地遊客打開鏡頭,就能在真實街道上看見這個城市的人留下的痕跡。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Noto+Sans+TC:wght@300;400;500;600&family=Noto+Serif+TC:wght@400;600&family=Noto+Sans+Thai:wght@300;400;500;600&family=Noto+Serif+Thai:wght@400;600&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ---------- tokens ---------- */
+:root{
+  --bg:        #0a0d18;
+  --bg-soft:   #11152480;
+  --ink:       #f4ede0;
+  --ink-soft:  #d8cfbe;
+  --muted:     #8a8696;
+  --line:      #ffffff14;
+  --line-soft: #ffffff08;
+
+  --amber:     #f5b942;
+  --amber-soft:#f5b94222;
+  --teal:      #6fc8b6;
+  --teal-soft: #6fc8b614;
+  --rose:      #e88a8a;
+  --indigo:    #8896d4;
+
+  --shadow-1:  0 2px 12px rgba(0,0,0,.35);
+  --shadow-2:  0 10px 40px -8px rgba(0,0,0,.55);
+
+  --r-1: 10px;
+  --r-2: 18px;
+  --r-3: 28px;
+
+  --serif-en: "DM Serif Display", "Noto Serif TC", serif;
+  --serif-tc: "Noto Serif TC", "DM Serif Display", serif;
+  --sans:     "Outfit", "Noto Sans TC", system-ui, sans-serif;
+  --mono:     "JetBrains Mono", ui-monospace, monospace;
+}
+/* language-specific font overrides */
+html[lang="en"]{
+  --sans:     "Outfit", system-ui, sans-serif;
+  --serif-tc: "DM Serif Display", serif;
+}
+html[lang="th"]{
+  --sans:     "Noto Sans Thai", "Noto Sans TC", system-ui, sans-serif;
+  --serif-tc: "Noto Serif Thai", "DM Serif Display", serif;
+}
+html[lang="tl"]{
+  --sans:     "Outfit", system-ui, sans-serif;
+  --serif-tc: "DM Serif Display", serif;
+}
+
+*{ box-sizing:border-box; }
+html,body{ margin:0; padding:0; }
+body{
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+body::before, body::after{
+  content:""; position: fixed; pointer-events:none; z-index: 0;
+  width: 60vw; height: 60vw; border-radius: 50%;
+  filter: blur(120px);
+}
+body::before{ top: -20vw; right: -10vw; background: radial-gradient(circle, rgba(245,185,66,.10), transparent 60%); }
+body::after { bottom: -20vw; left: -20vw; background: radial-gradient(circle, rgba(111,200,182,.08), transparent 60%); }
+
+main, header, footer{ position:relative; z-index:1; }
+
+a{ color: inherit; text-decoration: none; }
+button{ font-family: inherit; }
+
+.container{
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 28px;
+}
+@media (max-width: 720px){ .container{ padding: 0 20px; } }
+
+/* ---------- top nav ---------- */
+.topnav{
+  position: sticky; top:0; z-index:50;
+  backdrop-filter: blur(14px) saturate(140%);
+  background: linear-gradient(180deg, #0a0d18f2, #0a0d1890);
+  border-bottom: 1px solid var(--line);
+}
+.topnav-inner{
+  display:flex; align-items:center; justify-content: space-between;
+  padding: 14px 0;
+  gap: 18px;
+}
+.brand{
+  display:flex; align-items:center; gap: 12px;
+  font-family: var(--serif-en);
+  font-size: 19px; letter-spacing: -.01em;
+  flex: 0 0 auto;
+}
+.brand .dot{
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 18px var(--amber);
+  animation: pulse 3s ease-in-out infinite;
+}
+@keyframes pulse{
+  0%,100%{ transform: scale(1); opacity: 1; }
+  50%   { transform: scale(1.15); opacity: .75; }
+}
+.brand .name-en{ color: var(--ink); }
+.brand .name-tc{
+  font-family: var(--serif-tc); font-weight: 400;
+  font-size: 14px; color: var(--ink-soft);
+  padding-left: 12px; margin-left: 4px;
+  border-left: 1px solid var(--line);
+}
+
+.nav-links{ display:flex; gap: 28px; }
+.nav-links a{
+  color: var(--ink-soft); font-size: 14px; font-weight: 500;
+  transition: color .2s;
+}
+.nav-links a:hover{ color: var(--amber); }
+
+/* right-side cluster: lang switch + CTA */
+.nav-right{
+  display:flex; align-items:center; gap: 12px; flex: 0 0 auto;
+}
+
+/* ---------- lang switch ---------- */
+.lang-switch{ position: relative; }
+.lang-btn{
+  display:inline-flex; align-items:center; gap: 8px;
+  padding: 9px 14px; border-radius: 100px;
+  background: #ffffff08; border: 1px solid var(--line);
+  color: var(--ink); font-size: 13px; font-weight: 500;
+  cursor: pointer; transition: all .2s;
+}
+.lang-btn:hover{ background: #ffffff12; border-color: #ffffff22; }
+.lang-btn .globe{ width: 14px; height: 14px; opacity: .8; }
+.lang-btn .caret{ width: 10px; height: 10px; opacity: .6; transition: transform .2s; }
+.lang-switch.open .lang-btn .caret{ transform: rotate(180deg); }
+
+.lang-menu{
+  position: absolute; top: calc(100% + 8px); right: 0;
+  min-width: 180px;
+  background: #11162a;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow: var(--shadow-2);
+  opacity: 0; pointer-events: none;
+  transform: translateY(-4px);
+  transition: opacity .15s, transform .15s;
+  z-index: 100;
+}
+.lang-switch.open .lang-menu{ opacity: 1; pointer-events: auto; transform: none; }
+
+.lang-menu button{
+  display:flex; align-items:center; justify-content: space-between;
+  width: 100%;
+  padding: 10px 12px;
+  background: transparent; border: none;
+  color: var(--ink-soft); font-size: 14px;
+  border-radius: 8px;
+  cursor: pointer; text-align: left;
+  transition: background .15s, color .15s;
+}
+.lang-menu button:hover{ background: #ffffff08; color: var(--ink); }
+.lang-menu button.active{ color: var(--amber); background: var(--amber-soft); }
+.lang-menu button .native{
+  font-family: var(--sans);
+  font-size: 13px; opacity: .75;
+}
+.lang-menu button.active .native{ opacity: 1; }
+.lang-menu button .check{ opacity: 0; }
+.lang-menu button.active .check{ opacity: 1; }
+
+.nav-cta{
+  padding: 10px 18px; border-radius: 100px;
+  background: var(--amber); color: #1a1308;
+  font-weight: 600; font-size: 14px;
+  border: none; cursor: pointer;
+  transition: transform .2s, box-shadow .2s;
+}
+.nav-cta:hover{ transform: translateY(-1px); box-shadow: 0 6px 24px -4px rgba(245,185,66,.45); }
+
+@media (max-width: 880px){
+  .nav-links{ display:none; }
+  .brand .name-tc{ display:none; }
+}
+@media (max-width: 520px){
+  .lang-btn .label{ display:none; }
+  .lang-btn{ padding: 9px 11px; }
+  .nav-cta{ padding: 9px 14px; font-size: 13px; }
+}
+
+/* ---------- hero ---------- */
+.hero{
+  padding: 80px 0 100px;
+  position: relative;
+}
+.hero-grid{
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 64px;
+  align-items: center;
+}
+@media (max-width: 980px){
+  .hero-grid{ grid-template-columns: 1fr; gap: 48px; }
+}
+
+.eyebrow{
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 6px 14px; border-radius: 100px;
+  background: var(--amber-soft); color: var(--amber);
+  font-family: var(--mono); font-size: 12px; letter-spacing: .08em;
+  text-transform: uppercase;
+  margin-bottom: 28px;
+}
+.eyebrow .live{
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--amber); box-shadow: 0 0 8px var(--amber);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+h1.headline{
+  font-family: var(--serif-en);
+  font-weight: 400;
+  font-size: clamp(38px, 5.4vw, 64px);
+  line-height: 1.04;
+  letter-spacing: -.015em;
+  margin: 0 0 24px;
+}
+h1.headline em{
+  font-style: normal;
+  color: var(--amber);
+  background: linear-gradient(180deg, transparent 65%, rgba(245,185,66,.18) 65%);
+  padding: 0 4px;
+}
+.headline .tc{
+  display: block;
+  font-family: var(--serif-tc); font-weight: 400;
+  font-size: 0.42em; color: var(--ink-soft);
+  margin-top: 18px; letter-spacing: .04em;
+}
+
+.lead{
+  font-size: 17px; line-height: 1.65;
+  color: var(--ink-soft); max-width: 540px;
+  margin: 0 0 36px;
+}
+
+.hero-cta-row{
+  display:flex; gap: 14px; flex-wrap: wrap;
+}
+.btn{
+  padding: 14px 24px; border-radius: 100px;
+  font-weight: 600; font-size: 15px;
+  border: 1px solid var(--line);
+  background: transparent; color: var(--ink);
+  cursor: pointer;
+  transition: all .2s;
+}
+.btn.primary{
+  background: var(--amber); color: #1a1308; border-color: var(--amber);
+}
+.btn.primary:hover{ transform: translateY(-1px); box-shadow: 0 8px 24px -6px rgba(245,185,66,.4); }
+.btn.ghost:hover{ border-color: var(--ink-soft); background: #ffffff08; }
+
+.hero-meta{
+  display:flex; gap: 32px; margin-top: 48px; padding-top: 28px;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.meta-item .v{
+  font-family: var(--serif-en); font-size: 28px; color: var(--ink);
+  line-height: 1;
+}
+.meta-item .l{
+  font-size: 12px; color: var(--muted);
+  margin-top: 6px; letter-spacing: .04em;
+}
+
+/* ---------- AR phone mock ---------- */
+.phone-mock{
+  position: relative;
+  aspect-ratio: 9/18;
+  max-height: 580px;
+  margin: 0 auto;
+  border-radius: 44px;
+  background:
+    radial-gradient(ellipse at top, #1a2138 0%, #0a0d18 70%);
+  border: 2px solid #2a3045;
+  box-shadow:
+    0 30px 80px rgba(0,0,0,.6),
+    inset 0 0 60px rgba(245,185,66,.04);
+  overflow: hidden;
+}
+.phone-mock::before{
+  content:""; position:absolute; inset: 6px;
+  border-radius: 38px;
+  border: 1px solid #ffffff10;
+}
+.phone-notch{
+  position:absolute; top: 12px; left: 50%; transform: translateX(-50%);
+  width: 110px; height: 28px; background: #050810; border-radius: 100px;
+  z-index: 5;
+}
+
+.scene{
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(180deg, #0d1530 0%, #1c2547 35%, #2a1f3f 60%, #0a0815 100%);
+}
+.scene .building{
+  position: absolute; bottom: 35%;
+  width: 22%; height: 45%;
+  background: linear-gradient(180deg, #1a2440 0%, #0a0e1c 100%);
+  box-shadow: inset 0 -20px 30px rgba(0,0,0,.6);
+}
+.scene .b1{ left: 5%; height: 38%; }
+.scene .b2{ left: 25%; height: 50%; width: 28%; background: linear-gradient(180deg, #1f2848, #0d1126); }
+.scene .b3{ left: 50%; height: 42%; width: 24%; }
+.scene .b4{ left: 72%; height: 36%; width: 26%; background: linear-gradient(180deg, #20294a, #0d1228); }
+
+.scene .window{
+  position:absolute; width: 8%; height: 8%;
+  background: var(--amber);
+  box-shadow: 0 0 10px var(--amber);
+  opacity: .9;
+  border-radius: 1px;
+}
+
+.ar-pin{
+  position: absolute; left: 50%; top: 44%;
+  transform: translate(-50%, -100%);
+  z-index: 4;
+}
+.ar-pin .stem{
+  width: 2px; height: 80px;
+  background: linear-gradient(180deg, transparent, var(--amber));
+  margin: 0 auto;
+}
+.ar-pin .head{
+  width: 56px; height: 56px;
+  background: #14192a;
+  border: 2px solid var(--amber);
+  border-radius: 50%;
+  display: grid; place-items: center;
+  box-shadow:
+    0 0 0 6px rgba(245,185,66,.15),
+    0 0 24px rgba(245,185,66,.55);
+  animation: float 4s ease-in-out infinite;
+}
+@keyframes float{
+  0%,100%{ transform: translateY(0); }
+  50%   { transform: translateY(-6px); }
+}
+.ar-pin .head svg{ width: 24px; height: 24px; color: var(--amber); }
+
+.ar-card{
+  position: absolute;
+  left: 8%; right: 8%; top: 56%;
+  background: linear-gradient(180deg, #161b2ec0, #11162ac0);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  color: var(--ink);
+  font-size: 12px;
+  box-shadow: var(--shadow-2);
+}
+.ar-card .ar-tag{
+  display:inline-block;
+  padding: 3px 8px;
+  background: var(--amber-soft); color: var(--amber);
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 10px; letter-spacing: .06em;
+  margin-bottom: 10px;
+}
+.ar-card .ar-text{
+  font-family: var(--serif-tc); font-weight: 400;
+  font-size: 16px; line-height: 1.45;
+  margin: 0 0 10px;
+}
+.ar-card .ar-author{
+  display:flex; align-items:center; gap:8px;
+  color: var(--muted); font-size: 11px;
+}
+.ar-card .avatar{
+  width: 22px; height: 22px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--amber), var(--rose));
+}
+.ar-card .likes{
+  margin-left:auto; display:flex; align-items:center; gap:4px;
+  color: var(--amber);
+}
+
+.phone-toolbar{
+  position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+  display:flex; gap: 14px;
+  z-index: 5;
+}
+.phone-toolbar .pill{
+  background: #0e1224cc;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  padding: 8px 14px; border-radius: 100px;
+  font-size: 11px;
+  backdrop-filter: blur(8px);
+}
+.phone-toolbar .pill.active{
+  background: var(--amber); color: #1a1308; border-color: var(--amber);
+}
+
+/* ---------- section common ---------- */
+section.block{ padding: 96px 0; position: relative; }
+@media (max-width: 720px){ section.block{ padding: 64px 0; } }
+
+.section-head{
+  margin-bottom: 56px;
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 64px;
+  align-items: end;
+}
+@media (max-width: 860px){
+  .section-head{ grid-template-columns: 1fr; gap: 18px; }
+}
+.section-head .num{
+  font-family: var(--mono); font-size: 12px; letter-spacing: .14em;
+  color: var(--amber); margin-bottom: 12px;
+}
+.section-head h2{
+  font-family: var(--serif-en); font-weight: 400;
+  font-size: clamp(28px, 3.6vw, 44px);
+  line-height: 1.1; letter-spacing: -.01em;
+  margin: 0;
+}
+.section-head h2 .tc{
+  display:block; font-family: var(--serif-tc);
+  font-size: 0.46em; color: var(--ink-soft);
+  margin-top: 10px; letter-spacing: .04em;
+}
+.section-head p{
+  font-size: 16px; line-height: 1.65;
+  color: var(--ink-soft);
+  margin: 0; max-width: 540px;
+}
+
+/* ---------- three pillars ---------- */
+.pillars{
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+@media (max-width: 860px){ .pillars{ grid-template-columns: 1fr; } }
+
+.pillar{
+  background: linear-gradient(180deg, #13182980, #0d112480);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  padding: 28px 26px 32px;
+  transition: transform .25s, border-color .25s, background .25s;
+}
+.pillar:hover{
+  transform: translateY(-3px);
+  border-color: #ffffff22;
+  background: linear-gradient(180deg, #161c3380, #10142a80);
+}
+.pillar .icon{
+  width: 48px; height: 48px;
+  display: grid; place-items: center;
+  border-radius: 12px;
+  margin-bottom: 22px;
+  background: var(--amber-soft); color: var(--amber);
+}
+.pillar.b .icon{ background: var(--teal-soft); color: var(--teal); }
+.pillar.c .icon{ background: #8896d42a; color: var(--indigo); }
+
+.pillar .who{
+  font-family: var(--mono); font-size: 11px; letter-spacing: .12em;
+  color: var(--muted); text-transform: uppercase; margin-bottom: 8px;
+}
+.pillar h3{
+  font-family: var(--serif-tc); font-weight: 600;
+  font-size: 22px; margin: 0 0 10px; line-height: 1.3;
+}
+.pillar .sub-en{
+  font-family: var(--serif-en); font-size: 14px; color: var(--ink-soft);
+  margin-bottom: 14px;
+}
+.pillar p{
+  font-size: 14.5px; line-height: 1.65; color: var(--ink-soft);
+  margin: 0 0 18px;
+}
+.pillar ul{
+  list-style: none; padding: 0; margin: 0;
+  font-size: 13.5px; color: var(--ink-soft);
+}
+.pillar ul li{
+  display:flex; gap: 10px; padding: 6px 0;
+  border-top: 1px dashed var(--line);
+}
+.pillar ul li::before{
+  content:""; flex: 0 0 auto;
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--amber);
+  margin-top: 8px;
+}
+.pillar.b ul li::before{ background: var(--teal); }
+.pillar.c ul li::before{ background: var(--indigo); }
+
+/* ---------- how it works / 3 steps ---------- */
+.steps{
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  position: relative;
+}
+@media (max-width: 860px){ .steps{ grid-template-columns: 1fr; } }
+
+.step{
+  background: #0f1424;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  padding: 28px;
+  position: relative;
+  overflow: hidden;
+}
+.step::before{
+  content:""; position:absolute; top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--amber), transparent);
+}
+.step .n{
+  font-family: var(--mono); font-size: 12px; letter-spacing: .14em;
+  color: var(--amber);
+}
+.step h3{
+  font-family: var(--serif-tc); font-weight: 600;
+  font-size: 20px; margin: 8px 0 10px;
+}
+.step p{ font-size: 14px; color: var(--ink-soft); margin: 0 0 18px; line-height: 1.6; }
+
+.step .vis{
+  background: #080c18;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  padding: 18px;
+  margin-top: 14px;
+  min-height: 120px;
+  display: grid; place-items: center;
+  position: relative;
+}
+
+.invite-token{
+  font-family: var(--mono); font-size: 11px; color: var(--ink-soft);
+  background: #11162a; border: 1px dashed #f5b94266;
+  padding: 8px 14px; border-radius: 8px;
+  letter-spacing: .08em;
+}
+.invite-token .stamp{
+  display:inline-block; margin-right: 8px;
+  color: var(--amber); font-weight: 700;
+}
+
+.mini-ar{
+  position: relative; width: 100%; max-width: 200px;
+  aspect-ratio: 1/1;
+  border-radius: 12px;
+  background:
+    linear-gradient(180deg, #1a2548 0%, #2a1f3f 70%, #0a0815 100%);
+  overflow: hidden;
+}
+.mini-ar::after{
+  content:""; position:absolute; inset:0;
+  background: repeating-linear-gradient(0deg, transparent 0 12px, rgba(255,255,255,.04) 12px 13px);
+}
+.mini-pin{
+  position:absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 28px; height: 28px; border-radius: 50%;
+  border: 2px solid var(--amber); background: #14192a;
+  box-shadow: 0 0 14px rgba(245,185,66,.6);
+}
+
+.mini-card{
+  width: 100%;
+  background: #11162a; border: 1px solid var(--line);
+  border-radius: 10px; padding: 10px 12px;
+  font-size: 12px;
+}
+.mini-card .tag{
+  display:inline-block; padding: 2px 6px;
+  background: var(--amber-soft); color: var(--amber);
+  border-radius: 4px; font-family: var(--mono); font-size: 9px;
+  margin-bottom: 6px;
+}
+.mini-card .txt{
+  font-family: var(--serif-tc); font-size: 13px;
+  line-height: 1.4; margin-bottom: 6px; color: var(--ink);
+}
+
+/* ---------- what AR shows (4 types) ---------- */
+.types{
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+}
+@media (max-width: 720px){ .types{ grid-template-columns: 1fr; } }
+
+.type-card{
+  background: linear-gradient(180deg, #13182880, #0c1122cc);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  padding: 26px 24px;
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 20px;
+  transition: transform .2s, border-color .2s;
+}
+.type-card:hover{ transform: translateY(-2px); border-color: #ffffff22; }
+.type-card .ico{
+  width: 56px; height: 56px;
+  display: grid; place-items: center;
+  border-radius: 14px;
+  background: #ffffff08; color: var(--amber);
+}
+.type-card.t2 .ico{ color: var(--teal); }
+.type-card.t3 .ico{ color: var(--indigo); }
+.type-card.t4 .ico{ color: var(--rose); }
+.type-card .name-en{
+  font-family: var(--mono); font-size: 11px; letter-spacing: .12em;
+  color: var(--muted); text-transform: uppercase;
+}
+.type-card h3{
+  font-family: var(--serif-tc); font-weight: 600;
+  font-size: 18px; margin: 4px 0 6px;
+}
+.type-card p{ font-size: 13.5px; color: var(--ink-soft); margin: 0; line-height: 1.55; }
+
+/* ---------- districts ---------- */
+.districts{
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+@media (max-width: 860px){ .districts{ grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 480px){ .districts{ grid-template-columns: 1fr; } }
+
+.district{
+  position: relative;
+  background: #0f1424;
+  border: 1px solid var(--line);
+  border-radius: var(--r-1);
+  padding: 22px 20px;
+  overflow: hidden;
+  transition: transform .2s, border-color .2s;
+}
+.district:hover{ transform: translateY(-2px); border-color: var(--amber); }
+.district::before{
+  content:""; position:absolute; top: 0; left: 0;
+  width: 100%; height: 2px;
+  background: linear-gradient(90deg, var(--amber), transparent);
+}
+.district .pin{
+  position:absolute; top: 18px; right: 18px;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--amber); box-shadow: 0 0 8px var(--amber);
+}
+.district .name-en{
+  font-family: var(--serif-en); font-size: 20px; margin-bottom: 4px;
+}
+.district .name-tc{
+  font-family: var(--serif-tc); font-size: 14px; color: var(--ink-soft);
+  margin-bottom: 14px;
+}
+.district .desc{
+  font-size: 12.5px; color: var(--muted); line-height: 1.5;
+}
+.district .meta{
+  margin-top: 16px; padding-top: 14px;
+  border-top: 1px dashed var(--line);
+  display:flex; gap: 14px;
+  font-family: var(--mono); font-size: 10px; letter-spacing: .08em;
+  color: var(--muted);
+}
+.district .meta b{ color: var(--amber); font-weight: 500; }
+
+/* ---------- rules / privacy ---------- */
+.rules{
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+@media (max-width: 860px){ .rules{ grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 480px){ .rules{ grid-template-columns: 1fr; } }
+
+.rule{
+  background: #0d1224;
+  border: 1px solid var(--line);
+  border-radius: var(--r-1);
+  padding: 22px 20px;
+}
+.rule .hd{
+  display:flex; align-items:center; gap: 10px;
+  margin-bottom: 12px;
+}
+.rule .hd .ico{
+  width: 28px; height: 28px; display: grid; place-items: center;
+  border-radius: 8px;
+  background: var(--amber-soft); color: var(--amber);
+}
+.rule.r2 .hd .ico{ background: var(--teal-soft); color: var(--teal); }
+.rule.r3 .hd .ico{ background: #8896d42a; color: var(--indigo); }
+.rule.r4 .hd .ico{ background: #e88a8a22; color: var(--rose); }
+
+.rule h4{
+  font-family: var(--serif-tc); font-size: 15px; font-weight: 600;
+  margin: 0; line-height: 1.3;
+}
+.rule .en{
+  font-family: var(--serif-en); font-size: 11px; color: var(--muted);
+  letter-spacing: .04em; margin-bottom: 10px;
+}
+.rule p{
+  font-size: 13px; color: var(--ink-soft); margin: 0; line-height: 1.55;
+}
+
+/* ---------- CTA ---------- */
+.cta{
+  background:
+    radial-gradient(ellipse at top left, rgba(245,185,66,.12), transparent 60%),
+    radial-gradient(ellipse at bottom right, rgba(111,200,182,.10), transparent 60%),
+    #0d1224;
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  padding: 64px 56px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+@media (max-width: 720px){ .cta{ padding: 48px 28px; } }
+.cta::before{
+  content:""; position:absolute; inset:0;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><circle cx='1' cy='1' r='1' fill='%23ffffff' fill-opacity='.04'/></svg>");
+  pointer-events: none;
+}
+.cta h2{
+  font-family: var(--serif-en); font-weight: 400;
+  font-size: clamp(28px, 3.4vw, 40px);
+  margin: 0 0 16px; line-height: 1.1;
+}
+.cta .tc{
+  font-family: var(--serif-tc); font-size: 16px; color: var(--ink-soft);
+  margin: 0 0 32px; letter-spacing: .04em;
+}
+.cta-row{
+  display:flex; justify-content:center; gap: 14px; flex-wrap: wrap;
+}
+
+/* ---------- footer ---------- */
+footer{
+  border-top: 1px solid var(--line);
+  padding: 40px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.footer-grid{
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 40px;
+  margin-bottom: 32px;
+}
+@media (max-width: 720px){
+  .footer-grid{ grid-template-columns: 1fr 1fr; gap: 28px; }
+}
+.footer-grid h5{
+  font-family: var(--mono); font-size: 11px; letter-spacing: .12em;
+  color: var(--ink-soft); text-transform: uppercase; margin: 0 0 14px;
+}
+.footer-grid ul{ list-style:none; padding:0; margin:0; }
+.footer-grid li{ padding: 4px 0; font-size: 13px; }
+.footer-grid a:hover{ color: var(--amber); }
+.foot-brand{ max-width: 320px; }
+.foot-brand .brand{ margin-bottom: 14px; }
+.foot-brand p{ font-size: 13px; color: var(--muted); margin: 0; line-height: 1.55; }
+.footer-bottom{
+  display:flex; justify-content: space-between; align-items: center;
+  padding-top: 24px; border-top: 1px solid var(--line);
+  font-family: var(--mono); font-size: 11px; letter-spacing: .04em;
+  color: var(--muted);
+  gap: 12px; flex-wrap: wrap;
+}
+
+/* ---------- reveal animation ---------- */
+.reveal{ opacity: 0; transform: translateY(20px); transition: opacity .8s ease, transform .8s ease; }
+.reveal.in{ opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+
+<!-- ====================== TOP NAV ====================== -->
+<header class="topnav">
+  <div class="container topnav-inner">
+    <a href="#top" class="brand">
+      <span class="dot"></span>
+      <span class="name-en">PhantomTraces HK</span>
+      <span class="name-tc" data-i18n="brand.sub">維港微光</span>
+    </a>
+    <nav class="nav-links" aria-label="primary">
+      <a href="#how"      data-i18n="nav.how">如何運作</a>
+      <a href="#voices"   data-i18n="nav.voices">誰來留聲</a>
+      <a href="#types"    data-i18n="nav.types">AR 內容</a>
+      <a href="#places"   data-i18n="nav.places">試點街區</a>
+      <a href="#rules"    data-i18n="nav.rules">社群守則</a>
+    </nav>
+    <div class="nav-right">
+      <div class="lang-switch" id="langSwitch">
+        <button class="lang-btn" id="langBtn" aria-haspopup="true" aria-expanded="false">
+          <svg class="globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          <span class="label" id="langLabel">中文</span>
+          <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="lang-menu" role="menu">
+          <button data-lang="zh" class="active"><span>繁體中文</span><span class="native">繁體中文</span><svg class="check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></button>
+          <button data-lang="en"><span>English</span><span class="native">English</span><svg class="check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></button>
+          <button data-lang="th"><span>แบไทย</span><span class="native">ภาษาไทย</span><svg class="check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></button>
+          <button data-lang="tl"><span>Filipino</span><span class="native">Filipino</span><svg class="check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></button>
+        </div>
+      </div>
+      <a class="nav-cta" href="#join" data-i18n="nav.cta">申請內測</a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ====================== HERO ====================== -->
+<section class="hero">
+  <div class="container hero-grid">
+
+    <div class="reveal">
+      <span class="eyebrow">
+        <span class="live"></span>
+        <span data-i18n="hero.eyebrow">Pilot · 深水埗 / 重慶大廈 · 2026</span>
+      </span>
+
+      <h1 class="headline">
+        <span data-i18n="hero.line1">把本地人的微光,</span>
+        <em data-i18n="hero.line2">留在街角。</em>
+        <span class="tc" data-i18n="hero.subtitle">PhantomTraces HK · 維港微光 · 幻影步道</span>
+      </h1>
+
+      <p class="lead" data-i18n="hero.lead">
+        一個 AR 實景留言 App。本地居民在任何地點留下自拍、博客、街區指引;外地遊客打開鏡頭,就能在真實街道上看見這個城市的人留下的痕跡——不用開口問路,也不必走進一間中心,文化留在它的房間裡。
+      </p>
+
+      <div class="hero-cta-row">
+        <a class="btn primary" href="#join" data-i18n="hero.cta1">申請內測帳號</a>
+        <a class="btn ghost"   href="#how"  data-i18n="hero.cta2">看怎麼運作 →</a>
+      </div>
+
+      <div class="hero-meta">
+        <div class="meta-item">
+          <div class="v">12</div>
+          <div class="l" data-i18n="hero.m1">街區試點站</div>
+        </div>
+        <div class="meta-item">
+          <div class="v">4</div>
+          <div class="l" data-i18n="hero.m2">AR 內容類型</div>
+        </div>
+        <div class="meta-item">
+          <div class="v">2</div>
+          <div class="l" data-i18n="hero.m3">合作 NGO</div>
+        </div>
+        <div class="meta-item">
+          <div class="v" style="font-size:20px;" data-i18n="hero.m4v">封閉內測</div>
+          <div class="l" data-i18n="hero.m4">受邀加入</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AR phone mock -->
+    <div class="phone-mock reveal" aria-hidden="true">
+      <div class="phone-notch"></div>
+      <div class="scene">
+        <div class="building b1"></div>
+        <div class="building b2">
+          <div class="window" style="left:25%; top:30%"></div>
+          <div class="window" style="left:55%; top:50%; opacity:.4"></div>
+          <div class="window" style="left:35%; top:65%"></div>
+        </div>
+        <div class="building b3">
+          <div class="window" style="left:30%; top:25%"></div>
+          <div class="window" style="left:60%; top:45%"></div>
+          <div class="window" style="left:40%; top:65%; opacity:.4"></div>
+        </div>
+        <div class="building b4">
+          <div class="window" style="left:30%; top:35%"></div>
+          <div class="window" style="left:65%; top:55%; opacity:.5"></div>
+        </div>
+      </div>
+
+      <div class="ar-pin">
+        <div class="head">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        </div>
+        <div class="stem"></div>
+      </div>
+
+      <div class="ar-card">
+        <span class="ar-tag" data-i18n="hero.arTag">社區留痕 · 04:18 傍晚</span>
+        <p class="ar-text" data-i18n="hero.arText">轉入鴨寮街的第三個巷口,左邊那家有清真糕點的,我們買得到素食月餅。</p>
+        <div class="ar-author">
+          <div class="avatar"></div>
+          <span data-i18n="hero.arAuthor">Rashida · 深水埗居民</span>
+          <span class="likes">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            12
+          </span>
+        </div>
+      </div>
+
+      <div class="phone-toolbar">
+        <span class="pill active" data-i18n="hero.tab1">AR 鏡頭</span>
+        <span class="pill"        data-i18n="hero.tab2">附近</span>
+        <span class="pill"        data-i18n="hero.tab3">我留的</span>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ====================== HOW IT WORKS ====================== -->
+<section class="block" id="how">
+  <div class="container">
+    <div class="section-head reveal">
+      <div>
+        <div class="num">— 01 / <span data-i18n="how.eyebrow">HOW IT WORKS</span></div>
+        <h2><span data-i18n="how.title">三步,在街角遇見一個人。</span><span class="tc" data-i18n="how.titleTc">怎麼運作</span></h2>
+      </div>
+      <p data-i18n="how.lead">沒有演算法推薦牆,沒有陌生人私訊。每一次打開鏡頭,都只看到這個站點裡的人選擇留下的痕跡。</p>
+    </div>
+
+    <div class="steps">
+      <div class="step reveal">
+        <div class="n">STEP 01</div>
+        <h3 data-i18n="how.s1h">受邀註冊,帳號從裡面開。</h3>
+        <p data-i18n="how.s1p">帳號由合作 NGO 的社工核發邀請碼。不是公開下載。房間是這個社群的,文化留在房間裡。</p>
+        <div class="vis">
+          <div class="invite-token"><span class="stamp">∎</span>PT-HK · 8F2A · UNISON-2026</div>
+        </div>
+      </div>
+
+      <div class="step reveal">
+        <div class="n">STEP 02</div>
+        <h3 data-i18n="how.s2h">走到真實地點,打開鏡頭。</h3>
+        <p data-i18n="how.s2p">一間舖、一個中心、一個街角。停下來,鏡頭會在這個地點讀出這個社區的人留下的痕跡。</p>
+        <div class="vis">
+          <div class="mini-ar">
+            <div class="mini-pin"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step reveal">
+        <div class="n">STEP 03</div>
+        <h3 data-i18n="how.s3h">選擇要不要留,寫下你想說的。</h3>
+        <p data-i18n="how.s3p">自拍、博客、官方介紹、街區指示。每一篇都被感謝,也讓寫的人成為下一個陌生人的向導。</p>
+        <div class="vis">
+          <div class="mini-card">
+            <span class="tag" data-i18n="hero.arTag">社區留痕</span>
+            <div class="txt" data-i18n="hero.arText">轉入鴨寮街第三個巷口,左邊有清真糕點。</div>
+            <div style="color:var(--muted); font-size:10px;"><span data-i18n="hero.arAuthor">Rashida</span> · <span data-i18n="how.s3time">4 分鐘前</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ====================== VOICES / PILLARS ====================== -->
+<section class="block" id="voices" style="padding-top: 32px;">
+  <div class="container">
+    <div class="section-head reveal">
+      <div>
+        <div class="num">— 02 / <span data-i18n="voices.eyebrow">WHO USES IT</span></div>
+        <h2><span data-i18n="voices.title">三種人,一條街。</span><span class="tc" data-i18n="voices.titleTc">誰在用</span></h2>
+      </div>
+      <p data-i18n="voices.lead">本地人留痕,外來者讀痕,社工是橋。這個產品不取代公共場合,也不取代面對面——它只是把房間裡的東西,留到門口。</p>
+    </div>
+
+    <div class="pillars">
+      <div class="pillar reveal">
+        <div class="icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        </div>
+        <div class="who">RESIDENT · LOCAL VOICE</div>
+        <h3 data-i18n="voices.a.h">本地居民</h3>
+        <div class="sub-en">"A trace in the city."</div>
+        <p data-i18n="voices.a.p">南亞、東南亞的香港居民,在熟悉的店與街角留下自拍、筆記、街區指引。寫的人變成下一個陌生人的向導。</p>
+        <ul>
+          <li data-i18n="voices.a.l1">在重慶大廈、清真食品店、鴨寮街設站</li>
+          <li data-i18n="voices.a.l2">留下自拍、短博客或街區指引</li>
+          <li data-i18n="voices.a.l3">被感謝的帖子讓作者成為 guide</li>
+        </ul>
+      </div>
+
+      <div class="pillar b reveal">
+        <div class="icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+        </div>
+        <div class="who">VISITOR · OUT OF TOWN</div>
+        <h3 data-i18n="voices.b.h">外地訪客</h3>
+        <div class="sub-en">"Open the camera, meet the city."</div>
+        <p data-i18n="voices.b.p">新移民、不會中文的學生、來港旅客。不必開口問路,也不必進中心,在真實街道上看見這個城市的真實的人。</p>
+        <ul>
+          <li data-i18n="voices.b.l1">把鏡頭對準一個打卡點</li>
+          <li data-i18n="voices.b.l2">讀到本地人選擇留下的內容</li>
+          <li data-i18n="voices.b.l3">不顯示即時位置,只顯示站點</li>
+        </ul>
+      </div>
+
+      <div class="pillar c reveal">
+        <div class="icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <div class="who">SOCIAL WORKER · BRIDGE</div>
+        <h3 data-i18n="voices.c.h">社工 / NGO</h3>
+        <div class="sub-en">"We guide. We don't take over."</div>
+        <p data-i18n="voices.c.p">香港融樂會、基督教行動等 NGO 的社工。核發邀請、撰寫官方介紹、設定地理圍欄、稽核內容——做橋,不做主。</p>
+        <ul>
+          <li data-i18n="voices.c.l1">開設封閉帳號、邀請居民加入</li>
+          <li data-i18n="voices.c.l2">撰寫站點官方介紹</li>
+          <li data-i18n="voices.c.l3">巡查站點、稽核內容違規</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ====================== AR TYPES ====================== -->
+<section class="block" id="types">
+  <div class="container">
+    <div class="section-head reveal">
+      <div>
+        <div class="num">— 03 / <span data-i18n="types.eyebrow">WHAT AR SHOWS</span></div>
+        <h2><span data-i18n="types.title">鏡頭裡,四種痕跡。</span><span class="tc" data-i18n="types.titleTc">AR 內容類型</span></h2>
+      </div>
+      <p data-i18n="types.lead">每一個打卡站,鏡頭會同時讀出四種由人選擇留下的痕跡。看的人不必發文,寫的人決定要發什麼。</p>
+    </div>
+
+    <div class="types">
+      <div class="type-card reveal">
+        <div class="ico">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        </div>
+        <div>
+          <div class="name-en">Selfies &amp; Blogs</div>
+          <h3 data-i18n="types.t1h">社區留痕</h3>
+          <p data-i18n="types.t1p">本地居民選擇留下的自拍、短博客、生活筆記。看的人不必發文,但寫的人就是下一個陌生人的向導。</p>
+        </div>
+      </div>
+
+      <div class="type-card t2 reveal">
+        <div class="ico">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        </div>
+        <div>
+          <div class="name-en">Official Introduction</div>
+          <h3 data-i18n="types.t2h">官方介紹</h3>
+          <p data-i18n="types.t2p">社工撰寫的站點介紹——這個地方是誰的,屬於誰,曾經發生過什麼。我們引導,我們不接管。</p>
+        </div>
+      </div>
+
+      <div class="type-card t3 reveal">
+        <div class="ico">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+        </div>
+        <div>
+          <div class="name-en">Street Instructions</div>
+          <h3 data-i18n="types.t3h">街區指示</h3>
+          <p data-i18n="types.t3p">哪一班小巴、清真食品店、會講簡單英文的藥房。需要提醒的事情,也可以留在此處。</p>
+        </div>
+      </div>
+
+      <div class="type-card t4 reveal">
+        <div class="ico">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/></svg>
+        </div>
+        <div>
+          <div class="name-en">Geo-fenced Notes</div>
+          <h3 data-i18n="types.t4h">地理圍欄提示</h3>
+          <p data-i18n="types.t4p">只在某些敏感的站點出現:安全提醒、聯絡方式、避開的時段。不替代報警、不做政治表態——只做本地人能看懂的告示。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ====================== PLACES ====================== -->
+<section class="block" id="places">
+  <div class="container">
+    <div class="section-head reveal">
+      <div>
+        <div class="num">— 04 / <span data-i18n="places.eyebrow">PILOT STREETS</span></div>
+        <h2><span data-i18n="places.title">先走一條街,再走一座城。</span><span class="tc" data-i18n="places.titleTc">試點街區</span></h2>
+      </div>
+      <p data-i18n="places.lead">本季只做一條街。我們不取代公共場合,不接管城市。先讓一個社群在他們熟悉的街道上,留下第一個站點。</p>
+    </div>
+
+    <div class="districts">
+      <div class="district reveal">
+        <div class="pin"></div>
+        <div class="name-en" data-i18n="places.d1en">Sham Shui Po</div>
+        <div class="name-tc" data-i18n="places.d1tc">深水埗 · 鴨寮街</div>
+        <div class="desc" data-i18n="places.d1d">電子零件、布匹、清真糕點交錯的老街。本地南亞家庭的主要聚居地。</div>
+        <div class="meta">
+          <span><b>4</b> <span data-i18n="places.stops">站點</span></span>
+          <span><b data-i18n="places.main">主站</b></span>
+        </div>
+      </div>
+
+      <div class="district reveal">
+        <div class="pin"></div>
+        <div class="name-en" data-i18n="places.d2en">Chungking Mansions</div>
+        <div class="name-tc" data-i18n="places.d2tc">重慶大廈</div>
+        <div class="desc" data-i18n="places.d2d">印度、巴基斯坦餐館、髮廊、賓館密集的 T 字路口。旅客與本地南亞居民的交會點。</div>
+        <div class="meta">
+          <span><b>3</b> <span data-i18n="places.stops">站點</span></span>
+          <span><b data-i18n="places.secondary">次站</b></span>
+        </div>
+      </div>
+
+      <div class="district reveal">
+        <div class="pin"></div>
+        <div class="name-en" data-i18n="places.d3en">Yau Ma Tei</div>
+        <div class="name-tc" data-i18n="places.d3tc">油麻地 · 廟街</div>
+        <div class="desc" data-i18n="places.d3d">夜市、排檔、街頭藝人。觀光客進出的入口——也是本地人寫下街區指引的地方。</div>
+        <div class="meta">
+          <span><b>3</b> <span data-i18n="places.stops">站點</span></span>
+          <span><b data-i18n="places.extension">延伸</b></span>
+        </div>
+      </div>
+
+      <div class="district reveal">
+        <div class="pin"></div>
+        <div class="name-en" data-i18n="places.d4en">Yu Chau Street</div>
+        <div class="name-tc" data-i18n="places.d4tc">汝州街 · 連翔道</div>
+        <div class="desc" data-i18n="places.d4d">少數族裔學童上學路徑。「會講簡單英文的藥房在哪一條街」這種細節,只有本地人知道。</div>
+        <div class="meta">
+          <span><b>2</b> <span data-i18n="places.stops">站點</span></span>
+          <span><b data-i18n="places.researching">調研中</b></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ====================== RULES / PRIVACY ====================== -->
+<section class="block" id="rules">
+  <div class="container">
+    <div class="section-head reveal">
+      <div>
+        <div class="num">— 05 / <span data-i18n="rules.eyebrow">COMMUNITY RULES</span></div>
+        <h2><span data-i18n="rules.title">封閉,是為了把門打開。</span><span class="tc" data-i18n="rules.titleTc">社群守則</span></h2>
+      </div>
+      <p data-i18n="rules.lead">一個社群 App 仍然需要規則。我們的版本不是抄來的,是為了讓房間留得住、文化留得下、街道留得安全。</p>
+    </div>
+
+    <div class="rules">
+      <div class="rule reveal">
+        <div class="hd">
+          <span class="ico">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          </span>
+          <h4 data-i18n="rules.r1h">地理圍欄</h4>
+        </div>
+        <div class="en">Geo-fence</div>
+        <p data-i18n="rules.r1p">不允許在政府總部、軍事用地、警署及敏感基礎設施周邊設打卡站。</p>
+      </div>
+
+      <div class="rule r2 reveal">
+        <div class="hd">
+          <span class="ico">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </span>
+          <h4 data-i18n="rules.r2h">內容篩選</h4>
+        </div>
+        <div class="en">Post Filter</div>
+        <p data-i18n="rules.r2p">自拍、博客、留言經社工審核才留存。對侮辱、煽動、謠言零容忍。</p>
+      </div>
+
+      <div class="rule r3 reveal">
+        <div class="hd">
+          <span class="ico">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 1l22 22"/><path d="M21 21H3a2 2 0 0 1-2-2V3"/><circle cx="12" cy="12" r="10"/></svg>
+          </span>
+          <h4 data-i18n="rules.r3h">無即時位置</h4>
+        </div>
+        <div class="en">No Live Location</div>
+        <p data-i18n="rules.r3p">只看到此人選擇在站點留下的痕跡,不顯示「他現在在哪」。不會洩漏家庭住址。</p>
+      </div>
+
+      <div class="rule r4 reveal">
+        <div class="hd">
+          <span class="ico">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6v6H9z"/></svg>
+          </span>
+          <h4 data-i18n="rules.r4h">自拍是被選的</h4>
+        </div>
+        <div class="en">Chosen Selfie</div>
+        <p data-i18n="rules.r4p">只發布本人挑選的照片。絕不拍攝路過的陌生人,絕不做街頭實時影像。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ====================== CTA ====================== -->
+<section class="block" id="join">
+  <div class="container">
+    <div class="cta reveal">
+      <h2 data-i18n="cta.title">First street. First trace.</h2>
+      <p class="tc" data-i18n="cta.titleTc">第一條街 · 第一個站點 · 第一道痕跡</p>
+      <div class="cta-row">
+        <a class="btn primary" href="mailto:hello@phantomtraces.hk" data-i18n="cta.b1">申請內測帳號</a>
+        <a class="btn ghost" href="#top" data-i18n="cta.b2">回到頂部 ↑</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div class="foot-brand">
+        <a href="#top" class="brand">
+          <span class="dot"></span>
+          <span class="name-en">PhantomTraces HK</span>
+          <span class="name-tc" data-i18n="brand.sub">維港微光</span>
+        </a>
+        <p data-i18n="foot.tag">把本地居民的微光留在街角。AR 實景留言 App,封閉內測中。</p>
+      </div>
+      <div>
+        <h5 data-i18n="foot.h1">產品</h5>
+        <ul>
+          <li><a href="#how"   data-i18n="nav.how">怎麼運作</a></li>
+          <li><a href="#types" data-i18n="nav.types">AR 內容</a></li>
+          <li><a href="#places" data-i18n="nav.places">試點街區</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5 data-i18n="foot.h2">社群</h5>
+        <ul>
+          <li><a href="#rules" data-i18n="nav.rules">守則</a></li>
+          <li><a href="#join"  data-i18n="foot.l1">成為社工</a></li>
+          <li><a href="#join"  data-i18n="foot.l2">NGO 合作</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5 data-i18n="foot.h3">聯絡</h5>
+        <ul>
+          <li>hello@phantomtraces.hk</li>
+          <li data-i18n="foot.addr">Hong Kong · Sham Shui Po</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span data-i18n="foot.copy">© 2026 PhantomTraces HK · 維港微光</span>
+      <span data-i18n="foot.note">Outline draft · 24 Sep · Group 9</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* =====================================================
+   i18n — 繁體中文 / English / ไทย / Filipino
+   ===================================================== */
+const I18N = {
+  zh: {
+    "meta.title": "PhantomTraces HK · 維港微光 · 幻影步道",
+    "meta.desc":  "PhantomTraces HK 維港微光——一個把本地居民的微光留在街角的 AR 實景留言 App。外地遊客打開鏡頭,就能在真實街道上看見這個城市的人留下的痕跡。",
+
+    "brand.sub": "維港微光",
+    "nav.how":   "如何運作",
+    "nav.voices":"誰來留聲",
+    "nav.types": "AR 內容",
+    "nav.places":"試點街區",
+    "nav.rules": "社群守則",
+    "nav.cta":   "申請內測",
+
+    "hero.eyebrow":"Pilot · 深水埗 / 重慶大廈 · 2026",
+    "hero.line1": "把本地人的微光,",
+    "hero.line2": "留在街角。",
+    "hero.subtitle":"PhantomTraces HK · 維港微光 · 幻影步道",
+    "hero.lead":  "一個 AR 實景留言 App。本地居民在任何地點留下自拍、博客、街區指引;外地遊客打開鏡頭,就能在真實街道上看見這個城市的人留下的痕跡——不用開口問路,也不必走進一間中心,文化留在它的房間裡。",
+    "hero.cta1":  "申請內測帳號",
+    "hero.cta2":  "看怎麼運作 →",
+    "hero.m1":    "街區試點站",
+    "hero.m2":    "AR 內容類型",
+    "hero.m3":    "合作 NGO",
+    "hero.m4":    "受邀加入",
+    "hero.m4v":   "封閉內測",
+    "hero.tab1":  "AR 鏡頭",
+    "hero.tab2":  "附近",
+    "hero.tab3":  "我留的",
+    "hero.arTag":   "社區留痕 · 04:18 傍晚",
+    "hero.arText":  "轉入鴨寮街的第三個巷口,左邊那家有清真糕點的,我們買得到素食月餅。",
+    "hero.arAuthor":"Rashida · 深水埗居民",
+
+    "how.eyebrow":"HOW IT WORKS",
+    "how.title":  "三步,在街角遇見一個人。",
+    "how.titleTc":"怎麼運作",
+    "how.lead":   "沒有演算法推薦牆,沒有陌生人私訊。每一次打開鏡頭,都只看到這個站點裡的人選擇留下的痕跡。",
+    "how.s1h":    "受邀註冊,帳號從裡面開。",
+    "how.s1p":    "帳號由合作 NGO 的社工核發邀請碼。不是公開下載。房間是這個社群的,文化留在房間裡。",
+    "how.s2h":    "走到真實地點,打開鏡頭。",
+    "how.s2p":    "一間舖、一個中心、一個街角。停下來,鏡頭會在這個地點讀出這個社區的人留下的痕跡。",
+    "how.s3h":    "選擇要不要留,寫下你想說的。",
+    "how.s3p":    "自拍、博客、官方介紹、街區指示。每一篇都被感謝,也讓寫的人成為下一個陌生人的向導。",
+    "how.s3time": "4 分鐘前",
+
+    "voices.eyebrow":"WHO USES IT",
+    "voices.title":  "三種人,一條街。",
+    "voices.titleTc":"誰在用",
+    "voices.lead":   "本地人留痕,外來者讀痕,社工是橋。這個產品不取代公共場合,也不取代面對面——它只是把房間裡的東西,留到門口。",
+    "voices.a.h": "本地居民",
+    "voices.a.p": "南亞、東南亞的香港居民,在熟悉的店與街角留下自拍、筆記、街區指引。寫的人變成下一個陌生人的向導。",
+    "voices.a.l1":"在重慶大廈、清真食品店、鴨寮街設站",
+    "voices.a.l2":"留下自拍、短博客或街區指引",
+    "voices.a.l3":"被感謝的帖子讓作者成為 guide",
+    "voices.b.h": "外地訪客",
+    "voices.b.p": "新移民、不會中文的學生、來港旅客。不必開口問路,也不必進中心,在真實街道上看見這個城市的真實的人。",
+    "voices.b.l1":"把鏡頭對準一個打卡點",
+    "voices.b.l2":"讀到本地人選擇留下的內容",
+    "voices.b.l3":"不顯示即時位置,只顯示站點",
+    "voices.c.h": "社工 / NGO",
+    "voices.c.p": "香港融樂會、基督教行動等 NGO 的社工。核發邀請、撰寫官方介紹、設定地理圍欄、稽核內容——做橋,不做主。",
+    "voices.c.l1":"開設封閉帳號、邀請居民加入",
+    "voices.c.l2":"撰寫站點官方介紹",
+    "voices.c.l3":"巡查站點、稽核內容違規",
+
+    "types.eyebrow":"WHAT AR SHOWS",
+    "types.title":  "鏡頭裡,四種痕跡。",
+    "types.titleTc":"AR 內容類型",
+    "types.lead":   "每一個打卡站,鏡頭會同時讀出四種由人選擇留下的痕跡。看的人不必發文,寫的人決定要發什麼。",
+    "types.t1h":"社區留痕",
+    "types.t1p":"本地居民選擇留下的自拍、短博客、生活筆記。看的人不必發文,但寫的人就是下一個陌生人的向導。",
+    "types.t2h":"官方介紹",
+    "types.t2p":"社工撰寫的站點介紹——這個地方是誰的,屬於誰,曾經發生過什麼。我們引導,我們不接管。",
+    "types.t3h":"街區指示",
+    "types.t3p":"哪一班小巴、清真食品店、會講簡單英文的藥房。需要提醒的事情,也可以留在此處。",
+    "types.t4h":"地理圍欄提示",
+    "types.t4p":"只在某些敏感的站點出現:安全提醒、聯絡方式、避開的時段。不替代報警、不做政治表態——只做本地人能看懂的告示。",
+
+    "places.eyebrow":"PILOT STREETS",
+    "places.title":  "先走一條街,再走一座城。",
+    "places.titleTc":"試點街區",
+    "places.lead":   "本季只做一條街。我們不取代公共場合,不接管城市。先讓一個社群在他們熟悉的街道上,留下第一個站點。",
+    "places.stops":"站點",
+    "places.main":"主站",
+    "places.secondary":"次站",
+    "places.extension":"延伸",
+    "places.researching":"調研中",
+    "places.d1en":"Sham Shui Po","places.d1tc":"深水埗 · 鴨寮街","places.d1d":"電子零件、布匹、清真糕點交錯的老街。本地南亞家庭的主要聚居地。",
+    "places.d2en":"Chungking Mansions","places.d2tc":"重慶大廈","places.d2d":"印度、巴基斯坦餐館、髮廊、賓館密集的 T 字路口。旅客與本地南亞居民的交會點。",
+    "places.d3en":"Yau Ma Tei","places.d3tc":"油麻地 · 廟街","places.d3d":"夜市、排檔、街頭藝人。觀光客進出的入口——也是本地人寫下街區指引的地方。",
+    "places.d4en":"Yu Chau Street","places.d4tc":"汝州街 · 連翔道","places.d4d":"少數族裔學童上學路徑。「會講簡單英文的藥房在哪一條街」這種細節,只有本地人知道。",
+
+    "rules.eyebrow":"COMMUNITY RULES",
+    "rules.title":  "封閉,是為了把門打開。",
+    "rules.titleTc":"社群守則",
+    "rules.lead":   "一個社群 App 仍然需要規則。我們的版本不是抄來的,是為了讓房間留得住、文化留得下、街道留得安全。",
+    "rules.r1h":"地理圍欄","rules.r1p":"不允許在政府總部、軍事用地、警署及敏感基礎設施周邊設打卡站。",
+    "rules.r2h":"內容篩選","rules.r2p":"自拍、博客、留言經社工審核才留存。對侮辱、煽動、謠言零容忍。",
+    "rules.r3h":"無即時位置","rules.r3p":"只看到此人選擇在站點留下的痕跡,不顯示「他現在在哪」。不會洩漏家庭住址。",
+    "rules.r4h":"自拍是被選的","rules.r4p":"只發布本人挑選的照片。絕不拍攝路過的陌生人,絕不做街頭實時影像。",
+
+    "cta.title":  "First street. First trace.",
+    "cta.titleTc":"第一條街 · 第一個站點 · 第一道痕跡",
+    "cta.b1":     "申請內測帳號",
+    "cta.b2":     "回到頂部 ↑",
+
+    "foot.tag":   "把本地居民的微光留在街角。AR 實景留言 App,封閉內測中。",
+    "foot.h1":    "產品","foot.h2":"社群","foot.h3":"聯絡",
+    "foot.l1":    "成為社工","foot.l2":"NGO 合作",
+    "foot.addr":  "Hong Kong · Sham Shui Po",
+    "foot.copy":  "© 2026 PhantomTraces HK · 維港微光",
+    "foot.note":  "Outline draft · 24 Sep · Group 9",
+
+    "_ui.langLabel":"中文"
+  },
+
+  en: {
+    "meta.title": "PhantomTraces HK · Victoria Micro-Light · Phantom Path",
+    "meta.desc":  "PhantomTraces HK is an AR message-in-the-streetscape app that lets locals leave their traces at the corner — and lets visitors open their camera and meet the city through the people who chose to leave something behind.",
+
+    "brand.sub": "Micro-Light",
+    "nav.how":   "How it works",
+    "nav.voices":"Who uses it",
+    "nav.types": "AR content",
+    "nav.places":"Pilot streets",
+    "nav.rules": "Community rules",
+    "nav.cta":   "Apply for beta",
+
+    "hero.eyebrow":"Pilot · Sham Shui Po / Chungking Mansions · 2026",
+    "hero.line1": "Leave the locals'",
+    "hero.line2": "traces at the corner.",
+    "hero.subtitle":"PhantomTraces HK · Victoria Micro-Light · Phantom Path",
+    "hero.lead":  "An AR message-in-real-streetscape app. Locals leave selfies, blogs and street instructions at any place they choose. Visitors open the camera and meet the people of this city through the traces they decided to leave — no need to ask a stranger for directions, no need to walk into a centre. The culture stays in the room it belongs to.",
+    "hero.cta1":  "Apply for a beta account",
+    "hero.cta2":  "See how it works →",
+    "hero.m1":    "Pilot stops",
+    "hero.m2":    "AR content types",
+    "hero.m3":    "Partner NGOs",
+    "hero.m4":    "Invite-only",
+    "hero.m4v":   "Closed beta",
+    "hero.tab1":  "AR Camera",
+    "hero.tab2":  "Nearby",
+    "hero.tab3":  "My traces",
+    "hero.arTag":   "Community trace · 04:18 PM",
+    "hero.arText":  "Turn into the third alley off Apliu Street — the shop on the left sells halal cakes, and they have vegetarian mooncakes.",
+    "hero.arAuthor":"Rashida · Sham Shui Po resident",
+
+    "how.eyebrow":"HOW IT WORKS",
+    "how.title":  "Three steps. Meet someone at the corner.",
+    "how.titleTc":"How it works",
+    "how.lead":   "No algorithm wall. No DMs from strangers. Every time you open the camera, you only see the traces the people at this stop chose to leave.",
+    "how.s1h":    "Invite-only. The account opens from inside.",
+    "how.s1p":    "An NGO social worker issues your invite code. The app is not publicly downloaded. The room belongs to the community — the culture stays there.",
+    "how.s2h":    "Walk to a real place. Open the camera.",
+    "how.s2p":    "A shop. A community centre. A street corner. Stop, and the camera reads out what the people of this community chose to leave at this place.",
+    "how.s3h":    "Choose to leave, or not. Write what you want.",
+    "how.s3p":    "A selfie, a blog, an official introduction, a street instruction. Every trace gets thanked — and the writer becomes the next stranger's guide.",
+    "how.s3time": "4 min ago",
+
+    "voices.eyebrow":"WHO USES IT",
+    "voices.title":  "Three kinds of people. One street.",
+    "voices.titleTc":"Who uses it",
+    "voices.lead":   "Locals leave traces. Visitors read traces. Social workers are the bridge. This product does not replace public spaces, and it does not replace face-to-face — it just brings what was inside the room out to the door.",
+    "voices.a.h": "Resident",
+    "voices.a.p": "Hong Kong's South Asian and Southeast Asian residents, leaving selfies, notes and street instructions at the shops and corners they know. The writer becomes the next stranger's guide.",
+    "voices.a.l1":"Set up stops at Chungking Mansions, halal shops, Apliu Street",
+    "voices.a.l2":"Leave selfies, short blogs or street instructions",
+    "voices.a.l3":"Thanked posts turn the writer into a guide",
+    "voices.b.h": "Visitor",
+    "voices.b.p": "Newcomers, non-Chinese-speaking students, travellers. No need to ask for directions, no need to enter a centre — meet the real people of this city on the real street.",
+    "voices.b.l1":"Point the camera at a check-in point",
+    "voices.b.l2":"Read what locals chose to leave",
+    "voices.b.l3":"No live location shown — only the stop",
+    "voices.c.h": "Social worker / NGO",
+    "voices.c.p": "Social workers at Hong Kong Unison, Christian Action and other NGOs. Issue invites, write official introductions, set geo-fences, review content — they are the bridge, never the owners.",
+    "voices.c.l1":"Open closed accounts, invite residents in",
+    "voices.c.l2":"Write the official introduction of each stop",
+    "voices.c.l3":"Inspect stops, audit content against the rules",
+
+    "types.eyebrow":"WHAT AR SHOWS",
+    "types.title":  "Four kinds of traces, through the lens.",
+    "types.titleTc":"AR content types",
+    "types.lead":   "At every stop, the camera reads four kinds of traces — each chosen by the person who left it. Readers don't have to post; writers decide what to share.",
+    "types.t1h":"Community traces",
+    "types.t1p":"Selfies, short blogs and life-notes chosen by residents. Readers don't have to post — but the writer becomes the next stranger's guide.",
+    "types.t2h":"Official introduction",
+    "types.t2p":"A stop introduction written by social workers — whose place this is, who it belongs to, what happened here. We guide. We don't take over.",
+    "types.t3h":"Street instructions",
+    "types.t3p":"Which minibus, which halal shop, which pharmacy will try simple English. Notes and reminders can live here too.",
+    "types.t4h":"Geo-fenced notices",
+    "types.t4p":"Only at certain sensitive stops: safety reminders, contact numbers, times to avoid. Not a replacement for the police, not a political statement — only what locals can read.",
+
+    "places.eyebrow":"PILOT STREETS",
+    "places.title":  "One street first. Then a city.",
+    "places.titleTc":"Pilot streets",
+    "places.lead":   "We only pilot one street this term. We do not replace public space, and we do not take over the city. First, let one community leave its first stop on a street they already belong to.",
+    "places.stops":"stops",
+    "places.main":"Main",
+    "places.secondary":"Secondary",
+    "places.extension":"Extended",
+    "places.researching":"In research",
+    "places.d1en":"Sham Shui Po","places.d1tc":"Sham Shui Po · Apliu Street","places.d1d":"An old street where electronics, fabrics and halal cakes cross paths. A primary settlement for South Asian families in Hong Kong.",
+    "places.d2en":"Chungking Mansions","places.d2tc":"Chungking Mansions","places.d2d":"A T-junction dense with Indian and Pakistani restaurants, salons and guesthouses — the meeting point of travellers and local South Asian residents.",
+    "places.d3en":"Yau Ma Tei","places.d3tc":"Yau Ma Tei · Temple Street","places.d3d":"Night market, dai pai dong, street performers. Where tourists come in — and where locals leave their street instructions.",
+    "places.d4en":"Yu Chau Street","places.d4tc":"Yu Chau Street · Lin Cheung Road","places.d4d":"A school route for ethnic-minority children. 'Which pharmacy will try simple English?' — only locals know this.",
+
+    "rules.eyebrow":"COMMUNITY RULES",
+    "rules.title":  "Closed, in order to open the door.",
+    "rules.titleTc":"Community rules",
+    "rules.lead":   "A community app still needs rules. Ours are not copy-pasted from anywhere — they exist so the room holds, the culture stays, and the street stays safe.",
+    "rules.r1h":"Geo-fence","rules.r1p":"No check-in stops allowed near government headquarters, military sites, police stations or other sensitive infrastructure.",
+    "rules.r2h":"Post filter","rules.r2p":"Selfies, blogs and notes are reviewed by social workers before they remain. Zero tolerance for insult, incitement or rumours.",
+    "rules.r3h":"No live location","rules.r3p":"You only see the trace someone chose to leave at a stop — not where they are right now. Home addresses are never revealed.",
+    "rules.r4h":"The selfie is chosen","rules.r4p":"Only the photo the member chooses to post. No street videos of passers-by. No live street footage.",
+
+    "cta.title":  "First street. First trace.",
+    "cta.titleTc":"One street. One stop. One trace.",
+    "cta.b1":     "Apply for a beta account",
+    "cta.b2":     "Back to top ↑",
+
+    "foot.tag":   "Leave the locals' traces at the corner. An AR message-in-real-streetscape app — closed beta.",
+    "foot.h1":"Product","foot.h2":"Community","foot.h3":"Contact",
+    "foot.l1":"Become a social worker","foot.l2":"NGO partnership",
+    "foot.addr":"Hong Kong · Sham Shui Po",
+    "foot.copy":"© 2026 PhantomTraces HK · Victoria Micro-Light",
+    "foot.note":"Outline draft · 24 Sep · Group 9",
+
+    "_ui.langLabel":"English"
+  },
+
+  th: {
+    "meta.title": "PhantomTraces HK · วิคตอเรีย ไมโครไลท์ · ทางเดินเงา",
+    "meta.desc":  "PhantomTraces HK คือแอป AR ฝากข้อความบนทิวทัศน์เมืองจริง คนท้องถิ่นฝากร่องรอยของพวกเขาไว้ตามหัวมุมถนน — ผู้มาเยือนเปิดกล้องก็พบเมืองนี้ผ่านคนที่เลือกจะทิ้งอะไรไว้",
+
+    "brand.sub": "ไมโครไลท์",
+    "nav.how":   "วิธีการทำงาน",
+    "nav.voices":"ใครใช้แอป",
+    "nav.types": "เนื้อหา AR",
+    "nav.places":"ถนนนำร่อง",
+    "nav.rules": "กฎชุมชน",
+    "nav.cta":   "สมัครทดสอบ",
+
+    "hero.eyebrow":"นำร่อง · ซำซุ่ยโป๋ / จงคิงฯ · 2026",
+    "hero.line1": "ทิ้งร่องรอยของคนท้องถิ่น",
+    "hero.line2": "ไว้ตามหัวมุมถนน",
+    "hero.subtitle":"PhantomTraces HK · วิคตอเรีย ไมโครไลท์ · ทางเดินเงา",
+    "hero.lead":  "แอป AR ฝากข้อความบนทิวทัศน์จริง คนท้องถิ่นฝากเซลฟี่ บล็อก และคำแนะนำตามตรอกซอกซอยได้ทุกที่ ผู้มาเยือนเปิดกล้องก็เห็นร่องรอยที่คนเมืองนี้เลือกจะทิ้งไว้ — ไม่ต้องถามทางคนแปลกหน้า ไม่ต้องเข้าศูนย์ฯ วัฒนธรรมอยู่ในห้องของมันเอง",
+    "hero.cta1":  "สมัครทดสอบบัญชี",
+    "hero.cta2":  "ดูวิธีการทำงาน →",
+    "hero.m1":    "จุดนำร่อง",
+    "hero.m2":    "ประเภทเนื้อหา AR",
+    "hero.m3":    "องค์กรพันธมิตร",
+    "hero.m4":    "เชิญเท่านั้น",
+    "hero.m4v":   "ปิดเบต้า",
+    "hero.tab1":  "กล้อง AR",
+    "hero.tab2":  "ใกล้เคียง",
+    "hero.tab3":  "ร่องรอยของฉัน",
+    "hero.arTag":   "ร่องรอยชุมชน · 04:18 เย็น",
+    "hero.arText":  "เลี้ยวเข้าตรอกที่สามจากถนนอาเปลียว ทางซ้ายมีร้านขนมฮาลาล ที่นั่นมีขนมไหว้พระจันทร์แบบมังสวิรัติขายด้วย",
+    "hero.arAuthor":"Rashida · ผู้อยู่อาศัยซำซุ่ยโป๋",
+
+    "how.eyebrow":"HOW IT WORKS",
+    "how.title":  "สามขั้นตอน พบใครสักคนที่หัวมุมถนน",
+    "how.titleTc":"วิธีการทำงาน",
+    "how.lead":   "ไม่มีกำแพงอัลกอริทึม ไม่มีข้อความส่วนตัวจากคนแปลกหน้า ทุกครั้งที่เปิดกล้อง คุณจะเห็นเพียงร่องรอยที่คนในจุดนี้เลือกจะทิ้งไว้",
+    "how.s1h":    "เชิญเท่านั้น บัญชีเปิดจากข้างใน",
+    "how.s1p":    "นักสังคมสงเคราะห์จากองค์กรพันธมิตรเป็นคนออกรหัสเชิญ ไม่มีดาวน์โหลดสาธารณะ ห้องเป็นของชุมชน วัฒนธรรมอยู่ในห้องนั้น",
+    "how.s2h":    "เดินไปยังสถานที่จริง เปิดกล้อง",
+    "how.s2p":    "ร้านค้า ศูนย์ชุมชน หรือหัวมุมถนน หยุด แล้วกล้องจะอ่านร่องรอยที่คนในชุมชนนี้เลือกจะทิ้งไว้ที่นี่",
+    "how.s3h":    "เลือกว่าจะทิ้งหรือไม่ เขียนสิ่งที่อยากพูด",
+    "how.s3p":    "เซลฟี่ บล็อก คำแนะนำทางการ คำแนะนำตามตรอก ทุกร่องรอยจะถูกขอบคุณ และผู้เขียนจะกลายเป็นไกด์ของคนแปลกหน้าคนถัดไป",
+    "how.s3time": "4 นาทีที่แล้ว",
+
+    "voices.eyebrow":"WHO USES IT",
+    "voices.title":  "สามคน หนึ่งถนน",
+    "voices.titleTc":"ใครใช้แอป",
+    "voices.lead":   "คนท้องถิ่นทิ้งร่องรอย คนมาเยือนอ่านร่องรอย นักสังคมสงเคราะห์เป็นสะพาน ผลิตภัณฑ์นี้ไม่ทดแทนพื้นที่สาธารณะ และไม่ทดแทนการเจอหน้า — แค่ย้ายสิ่งที่อยู่ในห้องออกมาไว้ที่ประตู",
+    "voices.a.h": "คนท้องถิ่น",
+    "voices.a.p": "คนฮ่องกงเชื้อสายเอเชียใต้และเอเชียตะวันออกเฉียงใต้ ทิ้งเซลฟี่ บันทึก และคำแนะนำตามตรอกที่พวกเขาคุ้นเคย ผู้เขียนกลายเป็นไกด์ของคนแปลกหน้าคนถัดไป",
+    "voices.a.l1":"ตั้งจุดที่จงคิงฯ ร้านฮาลาล ถนนอาเปลียว",
+    "voices.a.l2":"ทิ้งเซลฟี่ บล็อกสั้น หรือคำแนะนำตามตรอก",
+    "voices.a.l3":"โพสต์ที่ถูกขอบคุณ ทำให้ผู้เขียนกลายเป็นไกด์",
+    "voices.b.h": "ผู้มาเยือน",
+    "voices.b.p": "ผู้อพยพ นักเรียนที่ไม่พูดจีน นักท่องเที่ยว ไม่ต้องถามทาง ไม่ต้องเข้าศูนย์ — พบคนจริงของเมืองนี้บนถนนจริง",
+    "voices.b.l1":"ส่องกล้องไปที่จุดเช็คอิน",
+    "voices.b.l2":"อ่านสิ่งที่คนท้องถิ่นเลือกจะทิ้งไว้",
+    "voices.b.l3":"ไม่แสดงตำแหน่งสด — แสดงเฉพาะจุด",
+    "voices.c.h": "นักสังคมสงเคราะห์ / NGO",
+    "voices.c.p": "นักสังคมสงเคราะห์จาก Hong Kong Unison, Christian Action และ NGO อื่น ๆ ออกคำเชิญ เขียนคำแนะนำทางการ ตั้งกรอบพื้นที่ ตรวจสอบเนื้อหา — เป็นสะพาน ไม่ใช่เจ้าของ",
+    "voices.c.l1":"เปิดบัญชีแบบปิด เชิญคนในชุมชนเข้าร่วม",
+    "voices.c.l2":"เขียนคำแนะนำทางการของแต่ละจุด",
+    "voices.c.l3":"ตรวจตราจุด ตรวจสอบเนื้อหาตามกฎ",
+
+    "types.eyebrow":"WHAT AR SHOWS",
+    "types.title":  "ร่องรอยสี่แบบ ผ่านเลนส์",
+    "types.titleTc":"ประเภทเนื้อหา AR",
+    "types.lead":   "ทุกจุดเช็คอิน กล้องจะอ่านร่องรอยสี่แบบที่คนเลือกจะทิ้งไว้ คนดูไม่จำเป็นต้องโพสต์ คนเขียนต่างหากที่เลือกว่าจะแบ่งปันอะไร",
+    "types.t1h":"ร่องรอยชุมชน",
+    "types.t1p":"เซลฟี่ บล็อกสั้น บันทึกชีวิตที่คนในชุมชนเลือกจะทิ้งไว้ คนดูไม่จำเป็นต้องโพสต์ แต่ผู้เขียนกลายเป็นไกด์ของคนแปลกหน้าคนถัดไป",
+    "types.t2h":"คำแนะนำทางการ",
+    "types.t2p":"คำแนะนำของจุดที่นักสังคมสงเคราะห์เป็นคนเขียน — ที่แห่งนี้เป็นของใคร เคยเกิดอะไรขึ้น เราชี้ทาง ไม่ครอบครอง",
+    "types.t3h":"คำแนะนำตามตรอก",
+    "types.t3p":"รถมินิบัสคันไหน ร้านฮาลาลร้านไหน ร้านยาที่พูดอังกฤษง่าย ๆ ได้ สิ่งที่อยากเตือนก็ฝากไว้ที่นี่ได้",
+    "types.t4h":"ป้ายแจ้งในกรอบพื้นที่",
+    "types.t4p":"ปรากฏเฉพาะในจุดที่ละเอียดอ่อน เช่น การแจ้งเตือนความปลอดภัย ช่องทางติดต่อ ช่วงเวลาที่ควรหลีกเลี่ยง ไม่ใช่ตำรวจ ไม่ใช่แถลงการณ์ทางการเมือง — เป็นเพียงป้ายที่คนท้องถิ่นอ่านออก",
+
+    "places.eyebrow":"PILOT STREETS",
+    "places.title":  "หนึ่งถนนก่อน แล้วจึงทั้งเมือง",
+    "places.titleTc":"ถนนนำร่อง",
+    "places.lead":   "ภาคการศึกษานี้ทำแค่หนึ่งถนน เราไม่ทดแทนพื้นที่สาธารณะ ไม่ยึดครองเมือง เริ่มจากให้ชุมชนหนึ่งทิ้งจุดแรกบนถนนที่พวกเขาเป็นเจ้าของ",
+    "places.stops":"จุด",
+    "places.main":"หลัก",
+    "places.secondary":"รอง",
+    "places.extension":"ขยาย",
+    "places.researching":"กำลังสำรวจ",
+    "places.d1en":"Sham Shui Po","places.d1tc":"ซำซุ่ยโป๋ · ถนนอาเปลียว","places.d1d":"ถนนเก่าที่ชิ้นส่วนอิเล็กทรอนิกส์ ผ้า และขนมฮาลาลตัดกัน เป็นถิ่นอยู่อาศัยหลักของครอบครัวเอเชียใต้ในฮ่องกง",
+    "places.d2en":"Chungking Mansions","places.d2tc":"จงคิง แมนชั่นส์","places.d2d":"ทางแยก T ที่มีร้านอาหารอินเดีย-ปากีสถาน ร้านตัดผม และเกสต์เฮาส์แน่นหนา จุดพบกันของนักท่องเที่ยวและคนท้องถิ่นเอเชียใต้",
+    "places.d3en":"Yau Ma Tei","places.d3tc":"เหยามาไต · ถนนเทียนโฮว","places.d3d":"ตลาดกลางคืน แผงข้างถนน ศิลปินข้างถนน ประตูเข้าของนักท่องเที่ยว — และเป็นที่ที่คนท้องถิ่นทิ้งคำแนะนำตามตรอก",
+    "places.d4en":"Yu Chau Street","places.d4tc":"ถนนยู่เจา · ถนนหลินเจียง","places.d4d":"เส้นทางไปโรงเรียนของเด็กชนกลุ่มน้อย 'ร้านยาที่พูดอังกฤษง่าย ๆ อยู่ตรงไหน' — มีแต่คนท้องถิ่นที่รู้",
+
+    "rules.eyebrow":"COMMUNITY RULES",
+    "rules.title":  "ปิด เพื่อเปิดประตู",
+    "rules.titleTc":"กฎชุมชน",
+    "rules.lead":   "แอปชุมชนยังต้องมีกฎ กฎของเราไม่ได้คัดลอกมาจากที่ไหน — มันมีไว้เพื่อให้ห้องอยู่ได้ วัฒนธรรมอยู่ได้ ถนนปลอดภัย",
+    "rules.r1h":"กรอบพื้นที่","rules.r1p":"ไม่อนุญาตให้ตั้งจุดเช็คอินใกล้ที่ทำการรัฐบาล ฐานทหาร สถานีตำรวจ หรือโครงสร้างพื้นฐานที่ละเอียดอ่อน",
+    "rules.r2h":"ตัวกรองเนื้อหา","rules.r2p":"เซลฟี่ บล็อก ความเห็น ต้องผ่านการตรวจสอบจากนักสังคมสงเคราะห์ก่อนคงอยู่ ดูแลคำดูถูก การยั่วยุ และข่าวลือเป็นศูนย์",
+    "rules.r3h":"ไม่มีตำแหน่งสด","rules.r3p":"คุณเห็นเพียงร่องรอยที่คนเลือกจะทิ้งไว้ที่จุด — ไม่ใช่ว่าเขาอยู่ที่ไหนตอนนี้ ไม่มีการเปิดเผยที่อยู่บ้าน",
+    "rules.r4h":"เซลฟี่ต้องถูกเลือก","rules.r4p":"เผยแพร่เฉพาะภาพที่สมาชิกเลือก ไม่ถ่ายคนแปลกหน้าที่เดินผ่าน ไม่มีภาพสดจากถนน",
+
+    "cta.title":  "ถนนแรก ร่องรอยแรก",
+    "cta.titleTc":"ถนนหนึ่ง จุดหนึ่ง ร่องรอยหนึ่ง",
+    "cta.b1":     "สมัครทดสอบบัญชี",
+    "cta.b2":     "กลับขึ้นด้านบน ↑",
+
+    "foot.tag":   "ทิ้งร่องรอยของคนท้องถิ่นไว้ตามหัวมุมถนน แอป AR ฝากข้อความบนทิวทัศน์เมืองจริง — ปิดเบต้า",
+    "foot.h1":"ผลิตภัณฑ์","foot.h2":"ชุมชน","foot.h3":"ติดต่อ",
+    "foot.l1":"เป็นนักสังคมสงเคราะห์","foot.l2":"ความร่วมมือกับ NGO",
+    "foot.addr":"ฮ่องกง · ซำซุ่ยโป๋",
+    "foot.copy":"© 2026 PhantomTraces HK · วิคตอเรีย ไมโครไลท์",
+    "foot.note":"ร่างโครงร่าง · 24 ก.ย. · กลุ่ม 9",
+
+    "_ui.langLabel":"ไทย"
+  },
+
+  tl: {
+    "meta.title": "PhantomTraces HK · Victoria Micro-Light · Daang Phantom",
+    "meta.desc":  "Ang PhantomTraces HK ay isang AR na app para sa pag-iiwan ng mensahe sa tunay na tanawin ng lungsod. Nag-iiwan ng bakas ang mga lokal sa kanto — binubuksan ng mga bisita ang kanilang camera at nakikilala ang lungsod sa pamamagitan ng mga taong pumiling mag-iwan ng bakas.",
+
+    "brand.sub": "Micro-Light",
+    "nav.how":   "Paano gumagana",
+    "nav.voices":"Sino ang gumagamit",
+    "nav.types": "Nilalaman ng AR",
+    "nav.places":"Mga pilot na kalye",
+    "nav.rules": "Mga alituntunin",
+    "nav.cta":   "Mag-apply",
+
+    "hero.eyebrow":"Pilot · Sham Shui Po / Chungking Mansions · 2026",
+    "hero.line1": "Iwan ang liwanag ng mga lokal",
+    "hero.line2": "sa kanto ng kalye.",
+    "hero.subtitle":"PhantomTraces HK · Victoria Micro-Light · Daang Phantom",
+    "hero.lead":  "Isang AR na app para sa pag-iiwan ng mensahe sa tunay na tanawin. Nag-iiwan ang mga lokal ng selfie, blog, at gabay sa kalye saanmang lugar; binubuksan ng mga bisita ang kanilang camera at nakikita nila ang mga bakas na piniling iwan ng mga tao ng lungsod na ito — hindi na kailangang magtanong ng daan, o pumasok sa isang center. Ang kultura ay nananatili sa sarili nitong silid.",
+    "hero.cta1":  "Mag-apply para sa beta account",
+    "hero.cta2":  "Tingnan kung paano gumagana →",
+    "hero.m1":    "Mga pilot stop",
+    "hero.m2":    "Mga uri ng AR",
+    "hero.m3":    "Mga ka-partner na NGO",
+    "hero.m4":    "Sa paanyaya lamang",
+    "hero.m4v":   "Closed beta",
+    "hero.tab1":  "AR Camera",
+    "hero.tab2":  "Malapit",
+    "hero.tab3":  "Mga bakas ko",
+    "hero.arTag":   "Bakas ng komunidad · 04:18 hapon",
+    "hero.arText":  "Lumiko sa ikatlong alley mula sa Apliu Street — ang kaliwang tindahan ay may halal cake, at may vegetarian mooncakes sila.",
+    "hero.arAuthor":"Rashida · residente ng Sham Shui Po",
+
+    "how.eyebrow":"HOW IT WORKS",
+    "how.title":  "Tatlong hakbang. Makikilala mo ang isang tao sa kanto.",
+    "how.titleTc":"Paano gumagana",
+    "how.lead":   "Walang algorithm wall. Walang DM mula sa mga estranghero. Sa tuwing bubuksan mo ang camera, makikita mo lang ang mga bakas na piniling iwan ng mga tao sa lugar na ito.",
+    "how.s1h":    "Sa paanyaya lamang. Ang account ay binubuksan mula sa loob.",
+    "how.s1p":    "Isang social worker mula sa partner NGO ang nagbibigay ng invite code. Hindi pampublikong download. Ang silid ay sa komunidad — nandoon ang kultura.",
+    "how.s2h":    "Magtungo sa isang tunay na lugar. Buksan ang camera.",
+    "how.s2p":    "Isang shop. Isang community center. Isang kanto. Huminto, at babasahin ng camera ang mga bakas na piniling iwan ng mga tao ng komunidad na ito sa lugar na ito.",
+    "how.s3h":    "Piliin kung mag-iiwan, o hindi. Isulat ang gusto mong sabihin.",
+    "how.s3p":    "Isang selfie, isang blog, isang opisyal na introduksyon, isang gabay sa kalye. Ang bawat bakas ay pinasasalamatan — at ang magsusulat ay nagging gabay ng susunod na estranghero.",
+    "how.s3time": "4 na minuto ang nakalipas",
+
+    "voices.eyebrow":"WHO USES IT",
+    "voices.title":  "Tatlong uri ng tao. Isang kalye.",
+    "voices.titleTc":"Sino ang gumagamit",
+    "voices.lead":   "Ang mga lokal ay nag-iiwan ng bakas. Ang mga bisita ay nagbabasa ng bakas. Ang mga social worker ay tulay. Hindi ito pamalit sa pampublikong espasyo, at hindi pamalit sa pagharap-harap — dinadala lang nito ang nasa loob ng silid sa labas, sa may pintuan.",
+    "voices.a.h": "Residente",
+    "voices.a.p": "Mga residente ng Hong Kong mula South Asia at Southeast Asia, na nag-iiwan ng selfie, tala at gabay sa kalye sa mga shop at kanto na kilala nila. Ang magsusulat ay nagging gabay ng susunod na estranghero.",
+    "voices.a.l1":"Mag-set up ng stop sa Chungking Mansions, halal shop, Apliu Street",
+    "voices.a.l2":"Mag-iwan ng selfie, maikling blog o gabay sa kalye",
+    "voices.a.l3":"Ang mga na-thank na post ay nagging gabay ang may-akda",
+    "voices.b.h": "Bisita",
+    "voices.b.p": "Mga bagong dating, estudyanteng hindi nagsasalita ng Chinese, mga turista. Hindi na kailangang magtanong ng daan, hindi na kailangang pumasok sa center — makikilala mo ang tunay na tao ng lungsod na ito sa tunay na kalye.",
+    "voices.b.l1":"Ituro ang camera sa isang check-in point",
+    "voices.b.l2":"Basahin ang piniling iwan ng mga lokal",
+    "voices.b.l3":"Walang live location — stop lang ang makikita",
+    "voices.c.h": "Social worker / NGO",
+    "voices.c.p": "Mga social worker mula sa Hong Kong Unison, Christian Action at iba pang NGO. Nagbibigay ng invite, nagsusulat ng opisyal na introduksyon, nagtatakda ng geo-fence, nag-aaral ng nilalaman — sila ay tulay, hindi nagmamay-ari.",
+    "voices.c.l1":"Magbukas ng closed account, mag-anyaya ng mga residente",
+    "voices.c.l2":"Sumulat ng opisyal na introduksyon ng bawat stop",
+    "voices.c.l3":"Mag-inspeksyon ng mga stop, mag-audit ng nilalaman",
+
+    "types.eyebrow":"WHAT AR SHOWS",
+    "types.title":  "Apat na uri ng bakas, sa lente.",
+    "types.titleTc":"Mga uri ng AR",
+    "types.lead":   "Sa bawat check-in point, binabasa ng camera ang apat na uri ng bakas — bawat isa ay pinili ng taong nag-iwan nito. Hindi kailangang mag-post ang nagbabasa; ang magsusulat ang nagpapasya kung ano ang ibabahagi.",
+    "types.t1h":"Mga bakas ng komunidad",
+    "types.t1p":"Mga selfie, maikling blog at tala sa buhay na piniling iwan ng mga residente. Hindi kailangang mag-post ang nagbabasa — pero ang magsusulat ay nagging gabay ng susunod na estranghero.",
+    "types.t2h":"Opisyal na introduksyon",
+    "types.t2p":"Isang introduksyon ng stop na isinulat ng mga social worker — kanino ang lugar na ito, kanino ito nabibilang, ano ang nangyari rito. Kami ay gumagabay. Hindi kami nag-sisimoun.",
+    "types.t3h":"Mga gabay sa kalye",
+    "types.t3p":"Aling minibus, aling halal shop, aling pharmacy ang marunong ng simpleng English. Ang mga paalala ay maaari ring tumira dito.",
+    "types.t4h":"Mga notice na may geo-fence",
+    "types.t4p":"Lumilitaw lamang sa ilang sensitibong stop: mga paalala sa kaligtasan, mga contact number, mga oras na iwasan. Hindi pamalit sa pulis, hindi pahayag na politikal — mga paalalang kayang basahin ng mga lokal.",
+
+    "places.eyebrow":"PILOT STREETS",
+    "places.title":  "Isang kalye muna. Saka ang buong lungsod.",
+    "places.titleTc":"Mga pilot na kalye",
+    "places.lead":   "Isang kalye lang ang aming pi-pilotin sa term na ito. Hindi namin pinapalitan ang pampublikong espasyo, hindi namin inaangkin ang lungsod. Una, hayaang mag-iwan ng unang stop ang isang komunidad sa isang kalyeng sa kanila na.",
+    "places.stops":"stop",
+    "places.main":"Pangunahin",
+    "places.secondary":"Pangalawa",
+    "places.extension":"Karugtong",
+    "places.researching":"Pinag-aaralan",
+    "places.d1en":"Sham Shui Po","places.d1tc":"Sham Shui Po · Apliu Street","places.d1d":"Isang lumang kalye kung saan nagtatagpo ang electronics, tela at halal cake. Pangunahing tahanan ng mga South Asian na pamilya sa Hong Kong.",
+    "places.d2en":"Chungking Mansions","places.d2tc":"Chungking Mansions","places.d2d":"Isang T-junction na siksikan sa Indian at Pakistani na restaurant, salon at guesthouse — ang tagpuan ng mga turista at lokal na residente ng South Asia.",
+    "places.d3en":"Yau Ma Tei","places.d3tc":"Yau Ma Tei · Temple Street","places.d3d":"Night market, dai pai dong, mga street performer. Ang pasukan ng mga turista — at ang lugar kung saan nagsusulat ng gabay sa kalye ang mga lokal.",
+    "places.d4en":"Yu Chau Street","places.d4tc":"Yu Chau Street · Lin Cheung Road","places.d4d":"Daang-papasok sa paaralan ng mga batang minoridad. 'Aling pharmacy ang marunong ng simpleng English?' — alam lang ito ng mga lokal.",
+
+    "rules.eyebrow":"COMMUNITY RULES",
+    "rules.title":  "Sarado, upang mabuksan ang pinto.",
+    "rules.titleTc":"Mga alituntunin",
+    "rules.lead":   "Kailangan pa rin ng mga alituntunin ang isang community app. Ang sa amin ay hindi kinopya saanman — nandyan ang mga ito upang ang silid ay manatili, ang kultura ay manatili, at ang kalye ay manatiling ligtas.",
+    "rules.r1h":"Geo-fence","rules.r1p":"Walang check-in stop na pinapayagan malapit sa headquarters ng gobyerno, military site, istasyon ng pulis, o iba pang sensitibong imprastraktura.",
+    "rules.r2h":"Post filter","rules.r2p":"Ang selfie, blog at tala ay rereviewin muna ng social worker bago manatili. Zero tolerance sa insulto, paggulo o tsismis.",
+    "rules.r3h":"Walang live location","rules.r3p":"Nakikita mo lang ang bakas na piniling iwan ng isang tao sa isang stop — hindi kung nasaan siya ngayon. Hindi nabubunyag ang address ng bahay.",
+    "rules.r4h":"Ang selfie ay pinili","rules.r4p":"Isang larawan na pinili ng miyembro. Walang video ng mga dumaan na estranghero. Walang live na footage sa kalye.",
+
+    "cta.title":  "Unang kalye. Unang bakas.",
+    "cta.titleTc":"Isang kalye. Isang stop. Isang bakas.",
+    "cta.b1":     "Mag-apply para sa beta account",
+    "cta.b2":     "Bumalik sa taas ↑",
+
+    "foot.tag":   "Iwan ang liwanag ng mga lokal sa kanto. Isang AR na app para sa pag-iiwan ng mensahe sa tunay na tanawin — closed beta.",
+    "foot.h1":"Produkto","foot.h2":"Komunidad","foot.h3":"Makipag-ugnayan",
+    "foot.l1":"Maging social worker","foot.l2":"Pakikipagtulungan sa NGO",
+    "foot.addr":"Hong Kong · Sham Shui Po",
+    "foot.copy":"© 2026 PhantomTraces HK · Victoria Micro-Light",
+    "foot.note":"Draft na balangkas · 24 Set · Group 9",
+
+    "_ui.langLabel":"Filipino"
+  }
+};
+
+const LANG_LABELS = { zh:"中文", en:"English", th:"ไทย", tl:"Filipino" };
+const LANG_LANG    = { zh:"zh-Hant", en:"en", th:"th", tl:"tl" };
+const STORAGE_KEY  = "phantomtraces_lang";
+
+function applyLang(lang){
+  const dict = I18N[lang] || I18N.zh;
+  document.documentElement.lang = LANG_LANG[lang] || "zh-Hant";
+
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const key = el.getAttribute("data-i18n");
+    const val = dict[key];
+    if (val !== undefined) el.textContent = val;
+  });
+  document.querySelectorAll("[data-i18n-attr]").forEach(el => {
+    const key = el.getAttribute("data-i18n");
+    const attr = el.getAttribute("data-i18n-attr");
+    const val = dict[key];
+    if (val !== undefined) el.setAttribute(attr, val);
+  });
+
+  // button label & menu state
+  document.getElementById("langLabel").textContent = LANG_LABELS[lang] || "中文";
+  document.querySelectorAll(".lang-menu button").forEach(b => {
+    b.classList.toggle("active", b.dataset.lang === lang);
+  });
+
+  // brand sub label (nav 與 footer 都有)
+  document.querySelectorAll("[data-i18n='brand.sub']").forEach(el => {
+    el.textContent = dict["brand.sub"] || "";
+  });
+
+  // meta document title
+  if (dict["meta.title"]) document.title = dict["meta.title"];
+
+  try { localStorage.setItem(STORAGE_KEY, lang); } catch(e){}
+}
+
+function openLang(open){
+  const sw = document.getElementById("langSwitch");
+  sw.classList.toggle("open", open);
+  document.getElementById("langBtn").setAttribute("aria-expanded", open ? "true":"false");
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  // initial
+  let initial = "zh";
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved && I18N[saved]) initial = saved;
+  } catch(e){}
+  applyLang(initial);
+
+  // dropdown
+  const btn  = document.getElementById("langBtn");
+  const wrap = document.getElementById("langSwitch");
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openLang(!wrap.classList.contains("open"));
+  });
+  document.querySelectorAll(".lang-menu button").forEach(b => {
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      applyLang(b.dataset.lang);
+      openLang(false);
+    });
+  });
+  document.addEventListener("click", () => openLang(false));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") openLang(false);
+  });
+});
+
+/* ---------- reveal + smooth scroll ---------- */
+const io = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting){
+      e.target.classList.add("in");
+      io.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', (e) => {
+    const id = a.getAttribute('href').slice(1);
+    if (!id) return;
+    const target = document.getElementById(id);
+    if (target){
+      e.preventDefault();
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+});
+</script>
+
+</body>
+</html>
